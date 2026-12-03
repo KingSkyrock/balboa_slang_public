@@ -38,6 +38,23 @@ def interpolate_transformation(transform_keyframes, t):
             return interp_transforms
     return interp_transforms
 
+def create_brush_texture(slang_device, brush_dir):
+    filename = os.path.join(brush_dir, "dry_brush_1.png")
+    gray = np.asarray(
+        Image.open(filename).convert('L').resize((32, 32), Image.LANCZOS),
+        dtype=np.uint8)
+    rgba = np.full((*gray.shape, 4), 255, dtype=np.uint8)
+    rgba[..., 3] = gray
+    height, width = rgba.shape[:2]
+
+    return slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.rgba8_unorm_srgb,
+        usage=spy.TextureUsage.shader_resource,
+        data=np.array(rgba, dtype=np.uint8, copy=True, order='C').ravel()
+    )
+
 def create_Kd_texture(slang_device, material, scene_dir):
     if 'texture' in material:
         filename = os.path.join(scene_dir, material['texture'])
@@ -77,7 +94,7 @@ def final(args):
     width = camera.resolution[0]
     height = camera.resolution[1]
     a = width / height
-    brush_size = 3.0
+    brush_size = 20.0
 
     # Upload meshes to GPU
     gpu_meshes = []
@@ -182,7 +199,20 @@ def final(args):
         input_layout=None,
         primitive_topology=spy.PrimitiveTopology.triangle_list,
         targets=[
-            spy.ColorTargetDesc({"format": color_image.format})
+            spy.ColorTargetDesc({
+                "format": color_image.format,
+                "enable_blend": True,
+                "color": {
+                    "src_factor": spy.BlendFactor.src_alpha,
+                    "dst_factor": spy.BlendFactor.inv_src_alpha,
+                    "op": spy.BlendOp.add,
+                },
+                "alpha": {
+                    "src_factor": spy.BlendFactor.one,
+                    "dst_factor": spy.BlendFactor.inv_src_alpha,
+                    "op": spy.BlendOp.add,
+                },
+            })
         ],
         rasterizer=spy.RasterizerDesc({
             "cull_mode": spy.CullMode.none
@@ -238,6 +268,9 @@ def final(args):
     ]
 
     Kd_sampler = slang_device.create_sampler()
+
+    brush_texture = create_brush_texture(slang_device, "final/brush_images")
+    brush_sampler = slang_device.create_sampler()
 
     def render_frame(command_encoder, t):
         t = t % scene.duration
@@ -314,7 +347,8 @@ def final(args):
             cursor.find_field("image_size").write(spy.float2(width, height))
             cursor.find_field("reference_picture").write(color_image)
             cursor.find_field("color_deltas").write(gpu_particle['color_deltas'])
-
+            cursor.find_field("brush_texture").write(brush_texture)
+            cursor.find_field("brush_sampler").write(brush_sampler)
             paint_pass.set_render_state(gpu_particle['render_state'])
             paint_pass.draw(spy.DrawArguments({
                 "vertex_count": 6 * gpu_particle['count'],

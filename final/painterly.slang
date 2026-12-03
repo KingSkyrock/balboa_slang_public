@@ -28,6 +28,10 @@ uniform float2 image_size;
 StructuredBuffer<float3> color_deltas;
 Texture2D<float4> reference_picture;
 
+SamplerState brush_sampler;
+
+Texture2D<float4> brush_texture;
+
 struct VertexOutput {
     float4 position : SV_Position;
     float3 world_position : TEXCOORD0;
@@ -81,5 +85,5 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
 
 [shader("fragment")]
 float4 fragment_main(VertexOutput input) : SV_Target {
-    return float4(input.color, 1.0);
+    return float4(input.color, brush_texture.Sample(brush_sampler, input.uv).a);
 }
