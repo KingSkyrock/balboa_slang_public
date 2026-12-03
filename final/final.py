@@ -224,10 +224,7 @@ def final(args):
                 'view': color_view,
                 'load_op': spy.LoadOp.clear,
                 'store_op': spy.StoreOp.store,
-                'clear_value': spy.float4(\
-                    scene.background[0],
-                    scene.background[1], 
-                    scene.background[2], 1.0),
+                'clear_value': spy.float4(0, 0, 0, 0),
             })
         ],
         'depth_stencil_attachment': spy.RenderPassDepthStencilAttachment({

@@ -63,10 +63,37 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     float2 perspective_coordinate = clip.xy / clip.w;
     float2 screen_uv = float2(0.5 + 0.5 * perspective_coordinate.x, 0.5 - 0.5 * perspective_coordinate.y);
 
-    int2 pixel = clamp(int2(screen_uv * image_size), int2(0, 0), int2(image_size) - 1);
-    float3 base_color = reference_picture.Load(int3(pixel, 0)).xyz;
+    float stroke_size = brush_size * sizes[vid / 6];
+    float2 center_pixel = screen_uv * image_size;
 
-    clip.xy += corner * ((brush_size * sizes[vid / 6]) / image_size) * clip.w;
+    // quote unquote antialiasing
+    const int N = 5;
+    const float frac = 0.6;
+    float3 color_sum = float3(0.0);
+    float weight_sum = 0.0;
+    for (int iy = 0; iy < N; iy++) {
+        for (int ix = 0; ix < N; ix++) {
+            // maps [0, N-1] to [-0.5*frac, +0.5*frac] of stroke_size
+            float2 multi = (float2(ix, iy) / float(N - 1) - 0.5) * frac;
+            int2 pixel = clamp(
+                int2(center_pixel + multi * stroke_size),
+                int2(0, 0),
+                int2(image_size) - 1
+            );
+
+            float4 refr = reference_picture.Load(int3(pixel, 0));
+            color_sum += refr.rgb * refr.a;
+            weight_sum += refr.a;
+        }
+    }
+    clip.xy += corner * (stroke_size / image_size) * clip.w;
+
+    float3 base_color = float3(0.0);
+    if (weight_sum <= 0.0) {
+        clip = float4(2.0, 2.0, 2.0, 1.0);
+    } else {
+        base_color = color_sum / weight_sum;
+    }
 
     // Cull the back facing ones. meier says not to do this in the paper
     // some experimentation with culling vs not culling can be done
