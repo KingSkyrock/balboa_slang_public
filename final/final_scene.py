@@ -375,8 +375,8 @@ def scatter_particles(mesh, particle_count, seed):
     
     rng = np.random.default_rng(seed=seed)
     sizes = rng.uniform(
-        low=-1,
-        high=1,
+        low=0.5,
+        high=1.5,
         size=particle_count
     ).astype(np.float32)
     color_deltas = rng.uniform(

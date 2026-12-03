@@ -26,6 +26,7 @@ uniform float brush_size;
 uniform float2 image_size;
 
 StructuredBuffer<float3> color_deltas;
+StructuredBuffer<float> sizes;
 Texture2D<float4> reference_picture;
 
 SamplerState brush_sampler;
@@ -65,7 +66,7 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     int2 pixel = clamp(int2(screen_uv * image_size), int2(0, 0), int2(image_size) - 1);
     float3 base_color = reference_picture.Load(int3(pixel, 0)).xyz;
 
-    clip.xy += corner * (brush_size / image_size) * clip.w;
+    clip.xy += corner * ((brush_size * sizes[vid / 6]) / image_size) * clip.w;
 
     // Cull the back facing ones. meier says not to do this in the paper
     // some experimentation with culling vs not culling can be done

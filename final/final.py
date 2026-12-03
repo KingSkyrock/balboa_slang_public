@@ -136,6 +136,8 @@ def final(args):
             slang_device, mesh.particles.normals, 'float3')
         color_deltas = buffer.structured_typed_buffer_from_numpy(
             slang_device, mesh.particles.color_deltas, 'float3')
+        sizes = buffer.structured_typed_buffer_from_numpy(
+            slang_device, mesh.particles.sizes, 'float')
 
         render_state = spy.RenderState({
             'viewports': [spy.Viewport.from_size(width, height)],
@@ -147,6 +149,7 @@ def final(args):
             'normals': normals,
             'count': len(mesh.particles.positions),
             'color_deltas': color_deltas,
+            'sizes': sizes,
             'render_state': render_state
         })
 
@@ -347,6 +350,7 @@ def final(args):
             cursor.find_field("image_size").write(spy.float2(width, height))
             cursor.find_field("reference_picture").write(color_image)
             cursor.find_field("color_deltas").write(gpu_particle['color_deltas'])
+            cursor.find_field("sizes").write(gpu_particle['sizes'])
             cursor.find_field("brush_texture").write(brush_texture)
             cursor.find_field("brush_sampler").write(brush_sampler)
             paint_pass.set_render_state(gpu_particle['render_state'])
