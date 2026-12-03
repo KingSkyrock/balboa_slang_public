@@ -25,11 +25,15 @@ uniform float3 camera_position;
 uniform float brush_size;
 uniform float2 image_size;
 
+StructuredBuffer<float3> color_deltas;
+Texture2D<float4> reference_picture;
+
 struct VertexOutput {
     float4 position : SV_Position;
     float3 world_position : TEXCOORD0;
     float3 world_normal : TEXCOORD1;
     float2 uv : TEXCOORD2;
+    float3 color : TEXCOORD3;
 };
 
 static const float2 corners[6] = {
@@ -50,6 +54,13 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     float3 world_normal = mul(normal_matrix, n);
 
     float4 clip = mul(MVP, float4(p, 1.0));
+
+    float2 perspective_coordinate = clip.xy / clip.w;
+    float2 screen_uv = float2(0.5 + 0.5 * perspective_coordinate.x, 0.5 - 0.5 * perspective_coordinate.y);
+
+    int2 pixel = clamp(int2(screen_uv * image_size), int2(0, 0), int2(image_size) - 1);
+    float3 base_color = reference_picture.Load(int3(pixel, 0)).xyz;
+
     clip.xy += corner * (brush_size / image_size) * clip.w;
 
     // Cull the back facing ones. meier says not to do this in the paper
@@ -63,11 +74,12 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     output.world_position = world_position;
     output.world_normal = world_normal;
     output.uv = float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y); // send to [0,1]
+    output.color = saturate(base_color + color_deltas[vid / 6]);
 
     return output;
 }
 
 [shader("fragment")]
 float4 fragment_main(VertexOutput input) : SV_Target {
-    return float4(1.0, 1.0, 1.0, 1.0);
+    return float4(input.color, 1.0);
 }

@@ -117,6 +117,8 @@ def final(args):
             slang_device, mesh.particles.positions, 'float3')
         normals = buffer.structured_typed_buffer_from_numpy(
             slang_device, mesh.particles.normals, 'float3')
+        color_deltas = buffer.structured_typed_buffer_from_numpy(
+            slang_device, mesh.particles.color_deltas, 'float3')
 
         render_state = spy.RenderState({
             'viewports': [spy.Viewport.from_size(width, height)],
@@ -127,6 +129,7 @@ def final(args):
             'positions': positions,
             'normals': normals,
             'count': len(mesh.particles.positions),
+            'color_deltas': color_deltas,
             'render_state': render_state
         })
 
@@ -138,15 +141,23 @@ def final(args):
                spy.TextureUsage.shader_resource |
                spy.TextureUsage.copy_source)
     )
-
     depth_image = slang_device.create_texture(
         width=width,
         height=height,
         format=spy.Format.d32_float,
         usage=spy.TextureUsage.depth_stencil
     )
+    paint_image = slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.rgba32_float,
+        usage=(spy.TextureUsage.render_target |
+               spy.TextureUsage.shader_resource |
+               spy.TextureUsage.copy_source)
+    )
     color_view = color_image.create_view()
     depth_view = depth_image.create_view()
+    paint_view = paint_image.create_view()
 
     pipeline = slang_device.create_render_pipeline(
         program=program,
@@ -173,11 +184,6 @@ def final(args):
         targets=[
             spy.ColorTargetDesc({"format": color_image.format})
         ],
-        depth_stencil=spy.DepthStencilDesc({
-            "format": spy.Format.d32_float,
-            "depth_test_enable": False,
-            "depth_write_enable": False,
-        }),
         rasterizer=spy.RasterizerDesc({
             "cull_mode": spy.CullMode.none
         }),
@@ -201,6 +207,20 @@ def final(args):
             'depth_store_op': spy.StoreOp.dont_care,
             'depth_clear_value': 1.0,
         }),
+    })
+
+    paint_pass_desc = spy.RenderPassDesc({
+        'color_attachments': [
+            spy.RenderPassColorAttachment({
+                'view': paint_view,
+                'load_op': spy.LoadOp.clear,
+                'store_op': spy.StoreOp.store,
+                'clear_value': spy.float4(\
+                    scene.background[0],
+                    scene.background[1], 
+                    scene.background[2], 1.0),
+            })
+        ],
     })
 
     clip_projection = np.array([
@@ -276,8 +296,11 @@ def final(args):
                 "start_index_location": 0,
             }))
 
+        render_pass.end()
+
+        paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
         for gpu_particle, (MVP, model_matrix, normal_matrix) in zip(gpu_particles, mesh_matrices):
-            root = render_pass.bind_pipeline(painterly_pipeline)
+            root = paint_pass.bind_pipeline(painterly_pipeline)
             cursor = spy.ShaderCursor(root)
 
             cursor.find_field("MVP").write(spy.float4x4(MVP))
@@ -289,18 +312,19 @@ def final(args):
             cursor.find_field("normals").write(gpu_particle['normals'])
             cursor.find_field("brush_size").write(brush_size)
             cursor.find_field("image_size").write(spy.float2(width, height))
+            cursor.find_field("reference_picture").write(color_image)
+            cursor.find_field("color_deltas").write(gpu_particle['color_deltas'])
 
-            render_pass.set_render_state(gpu_particle['render_state'])
-            render_pass.draw(spy.DrawArguments({
+            paint_pass.set_render_state(gpu_particle['render_state'])
+            paint_pass.draw(spy.DrawArguments({
                 "vertex_count": 6 * gpu_particle['count'],
                 "instance_count": 1,
                 "start_vertex_location": 0,
             }))
-
-        render_pass.end()
+        paint_pass.end()
 
     if args.output == None:
-        app = window.App(slang_device, color_image)
+        app = window.App(slang_device, paint_image)
         vars = {'time': 0.0}
         def update(t, vars):
             vars['time'] = t
@@ -317,4 +341,4 @@ def final(args):
         slang_device.submit_command_buffer(
             command_encoder.finish()
         )
-        image.save_png(args.output, color_image.to_numpy())
+        image.save_png(args.output, paint_image.to_numpy())

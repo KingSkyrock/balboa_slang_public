@@ -299,6 +299,7 @@ def parse_scene(filename : str) -> Scene:
         else:
             pixel_size = 2 * camera.s * painterly.get('closest_depth', 3.5) / camera.resolution[1]
             density = painterly.get('coverage', 3.0) / (painterly.get('brush_size', 20.0) * pixel_size) ** 2
+        print(density)
         meshes = []
         for index, obj in enumerate(scene['objects']):
             mesh_filename = os.path.join(scene_dir, obj['filename'])
@@ -379,8 +380,8 @@ def scatter_particles(mesh, particle_count, seed):
         size=particle_count
     ).astype(np.float32)
     color_deltas = rng.uniform(
-        low=-0.1,
-        high=0.1,
+        low=-0.05,
+        high=0.05,
         size=(particle_count, 3)
     ).astype(np.float32)
 
