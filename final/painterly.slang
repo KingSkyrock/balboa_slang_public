@@ -1,0 +1,73 @@
+// https://www.eecs.umich.edu/courses/eecs498-2/papers/meier96.pdf
+/*
+create particles to represent geometry
+for each frame of animation
+    create reference pictures using geometry, surface
+        attributes, and lighting
+    transform particles based on animation parameters
+    sort particles by distance from viewpoint
+    for each particle, starting with furthest from viewpoint
+    transform particle to screen space
+    determine brush stroke attributes from
+        reference pictures or particles and randomly
+        perturb them based on user-selected parameters
+    composite brush stroke into paint buffer
+    end (for each particle)
+end (for each frame)
+*/
+
+StructuredBuffer<float3> positions;
+StructuredBuffer<float3> normals;
+uniform float4x4 MVP;
+uniform float4x4 model_matrix;
+uniform float3x3 normal_matrix;
+uniform float3 camera_position;
+uniform float brush_size;
+uniform float2 image_size;
+
+struct VertexOutput {
+    float4 position : SV_Position;
+    float3 world_position : TEXCOORD0;
+    float3 world_normal : TEXCOORD1;
+    float2 uv : TEXCOORD2;
+};
+
+static const float2 corners[6] = {
+    float2(-1, -1), float2(1, -1), float2(1, 1),
+    float2(-1, -1), float2(1,  1), float2(-1, 1)
+};
+
+// for now each particle is drawn as a square made of two triangles
+[shader("vertex")]
+VertexOutput vertex_main(uint vid : SV_VertexID) {
+    VertexOutput output;
+
+    float3 p = positions[vid / 6];
+    float3 n = normals[vid / 6];
+    float2 corner = corners[vid % 6];
+
+    float3 world_position = mul(model_matrix, float4(p, 1.0)).xyz;
+    float3 world_normal = mul(normal_matrix, n);
+
+    float4 clip = mul(MVP, float4(p, 1.0));
+    clip.xy += corner * (brush_size / image_size) * clip.w;
+
+    // Cull the back facing ones. meier says not to do this in the paper
+    // some experimentation with culling vs not culling can be done
+    // to see what looks better
+    if (dot(world_normal, camera_position - world_position) <= 0.0) {
+        clip = float4(2.0, 2.0, 2.0, 1.0);
+    }
+
+    output.position = clip;
+    output.world_position = world_position;
+    output.world_normal = world_normal;
+    output.uv = float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y); // send to [0,1]
+
+    return output;
+}
+
+[shader("fragment")]
+float4 fragment_main(VertexOutput input) : SV_Target {
+    return float4(1.0, 1.0, 1.0, 1.0);
+}
