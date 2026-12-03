@@ -15,6 +15,11 @@
     ]
   },
   "background": [0.08, 0.1, 0.14],
+  "painterly": {
+    "brush_size": 20.0,
+    "coverage": 4.0,
+    "closest_depth": 1.8
+  },
   "light": {
     "light_dir": [0.45, 0.65, 0.62],
     "light_color": [1, 1, 1]

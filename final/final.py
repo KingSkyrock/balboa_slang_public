@@ -94,7 +94,7 @@ def final(args):
     width = camera.resolution[0]
     height = camera.resolution[1]
     a = width / height
-    brush_size = 20.0
+    brush_size = scene.painterly['brush_size']
 
     # Upload meshes to GPU
     gpu_meshes = []

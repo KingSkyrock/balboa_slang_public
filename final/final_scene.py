@@ -114,13 +114,15 @@ class Scene:
                  meshes,
                  duration,
                  light_dir,
-                 light_color):
+                 light_color,
+                 painterly=None):
         self.camera = camera
         self.background = background
         self.meshes = meshes
         self.duration = duration
         self.light_dir = light_dir
         self.light_color = light_color
+        self.painterly = painterly
 
     def __repr__(self):
         return (
@@ -334,7 +336,13 @@ def parse_scene(filename : str) -> Scene:
             if 'light_color' in light:
                 light_color = light['light_color']
 
-    return Scene(camera, background, meshes, duration, light_dir, light_color)
+    painterly_settings = {
+        'brush_size': painterly.get('brush_size', 20.0),
+        'density': density,
+    }
+
+    return Scene(camera, background, meshes, duration, light_dir, light_color,
+                 painterly_settings)
 
 def world_area(mesh, world_matrix):
     vertices = mesh.vertices.astype(np.float64) @ world_matrix[:3, :3].T
