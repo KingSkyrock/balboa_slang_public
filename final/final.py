@@ -128,30 +128,26 @@ def final(args):
             'render_state': render_state
         })
 
-    gpu_particles = []
-    for mesh in scene.meshes:
-        positions = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.particles.positions, 'float3')
-        normals = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.particles.normals, 'float3')
-        color_deltas = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.particles.color_deltas, 'float3')
-        sizes = buffer.structured_typed_buffer_from_numpy(
-            slang_device, mesh.particles.sizes, 'float')
+    particle_count = sum(len(mesh.particles.positions) for mesh in scene.meshes)
+    all_color_deltas = np.concatenate(
+        [mesh.particles.color_deltas for mesh in scene.meshes])
+    all_sizes = np.concatenate(
+        [mesh.particles.sizes for mesh in scene.meshes])
 
-        render_state = spy.RenderState({
+    gpu_particles = {
+        'positions': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float3'),
+        'normals': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float3'),
+        'color_deltas': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float3'),
+        'sizes': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float'),
+        'render_state': spy.RenderState({
             'viewports': [spy.Viewport.from_size(width, height)],
             'scissor_rects': [spy.ScissorRect.from_size(width, height)],
-        })
-
-        gpu_particles.append({
-            'positions': positions,
-            'normals': normals,
-            'count': len(mesh.particles.positions),
-            'color_deltas': color_deltas,
-            'sizes': sizes,
-            'render_state': render_state
-        })
+        }),
+    }
 
     color_image = slang_device.create_texture(
         width=width,
@@ -334,31 +330,64 @@ def final(args):
 
         render_pass.end()
 
-        paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
-        for gpu_particle, (MVP, model_matrix, normal_matrix) in zip(gpu_particles, mesh_matrices):
-            root = paint_pass.bind_pipeline(painterly_pipeline)
-            cursor = spy.ShaderCursor(root)
+        world_position_list = []
+        world_normal_list = []
+        for mesh, (MVP, model_matrix, normal_matrix) in zip(scene.meshes, mesh_matrices):
+            object_positions = mesh.particles.positions
+            object_normals = mesh.particles.normals
+            n = len(object_positions)
 
-            cursor.find_field("MVP").write(spy.float4x4(MVP))
-            cursor.find_field("model_matrix").write(spy.float4x4(model_matrix))
-            cursor.find_field("normal_matrix").write(spy.float3x3(normal_matrix))
-            cursor.find_field("camera_position").write(
-                spy.float3(cam_to_world[:3, 3]))
-            cursor.find_field("positions").write(gpu_particle['positions'])
-            cursor.find_field("normals").write(gpu_particle['normals'])
-            cursor.find_field("brush_size").write(brush_size)
-            cursor.find_field("image_size").write(spy.float2(width, height))
-            cursor.find_field("reference_picture").write(color_image)
-            cursor.find_field("color_deltas").write(gpu_particle['color_deltas'])
-            cursor.find_field("sizes").write(gpu_particle['sizes'])
-            cursor.find_field("brush_texture").write(brush_texture)
-            cursor.find_field("brush_sampler").write(brush_sampler)
-            paint_pass.set_render_state(gpu_particle['render_state'])
-            paint_pass.draw(spy.DrawArguments({
-                "vertex_count": 6 * gpu_particle['count'],
-                "instance_count": 1,
-                "start_vertex_location": 0,
-            }))
+            homogeneous_positions = np.concatenate(
+                [object_positions, np.ones((n, 1), dtype=np.float32)], axis=1)
+            mesh_world_positions = (model_matrix @ homogeneous_positions.T).T[:, :3]
+            mesh_world_normals = (normal_matrix @ object_normals.T).T
+
+            world_position_list.append(mesh_world_positions)
+            world_normal_list.append(mesh_world_normals)
+
+        world_positions = np.concatenate(world_position_list)
+        world_normals = np.concatenate(world_normal_list)
+
+        homogeneous_world_positions = np.concatenate(
+            [world_positions, np.ones((len(world_positions), 1), dtype=np.float32)], axis=1)
+        camera_space_positions = (view_matrix @ homogeneous_world_positions.T).T
+        depth = -camera_space_positions[:, 2]
+
+        farthest_first = np.argsort(-depth, kind='stable')
+
+        gpu_particles['positions'].copy_from_numpy(
+            np.ascontiguousarray(world_positions[farthest_first], dtype=np.float32))
+        gpu_particles['normals'].copy_from_numpy(
+            np.ascontiguousarray(world_normals[farthest_first], dtype=np.float32))
+        gpu_particles['color_deltas'].copy_from_numpy(
+            np.ascontiguousarray(all_color_deltas[farthest_first], dtype=np.float32))
+        gpu_particles['sizes'].copy_from_numpy(
+            np.ascontiguousarray(all_sizes[farthest_first], dtype=np.float32))
+
+        paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
+        root = paint_pass.bind_pipeline(painterly_pipeline)
+        cursor = spy.ShaderCursor(root)
+
+        cursor.find_field("MVP").write(spy.float4x4(clip_projection @ view_matrix))
+        cursor.find_field("model_matrix").write(spy.float4x4(np.eye(4, dtype=np.float32)))
+        cursor.find_field("normal_matrix").write(spy.float3x3(np.eye(3, dtype=np.float32)))
+        cursor.find_field("camera_position").write(
+            spy.float3(cam_to_world[:3, 3]))
+        cursor.find_field("positions").write(gpu_particles['positions'].storage)
+        cursor.find_field("normals").write(gpu_particles['normals'].storage)
+        cursor.find_field("brush_size").write(brush_size)
+        cursor.find_field("image_size").write(spy.float2(width, height))
+        cursor.find_field("reference_picture").write(color_image)
+        cursor.find_field("color_deltas").write(gpu_particles['color_deltas'].storage)
+        cursor.find_field("sizes").write(gpu_particles['sizes'].storage)
+        cursor.find_field("brush_texture").write(brush_texture)
+        cursor.find_field("brush_sampler").write(brush_sampler)
+        paint_pass.set_render_state(gpu_particles['render_state'])
+        paint_pass.draw(spy.DrawArguments({
+            "vertex_count": 6 * particle_count,
+            "instance_count": 1,
+            "start_vertex_location": 0,
+        }))
         paint_pass.end()
 
     if args.output == None:
