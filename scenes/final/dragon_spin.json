@@ -26,6 +26,10 @@
     0.048,
     0.075
   ],
+  "painterly": {
+    "brush_size": 20.0,
+    "stroke_density": 0.245
+  },
   "objects": [
     {
       "filename": "dragon_colored.ply",

@@ -299,8 +299,8 @@ def parse_scene(filename : str) -> Scene:
         if 'density' in painterly:
             density = painterly['density']
         else:
-            pixel_size = 2 * camera.s * painterly.get('closest_depth', 3.5) / camera.resolution[1]
-            density = painterly.get('coverage', 3.0) / (painterly.get('brush_size', 20.0) * pixel_size) ** 2
+            pixel_size = 2 * camera.s / camera.resolution[1]
+            density = painterly.get('stroke_density', 0.245) / (painterly.get('brush_size', 20.0) * pixel_size) ** 2
         print(density)
         meshes = []
         for index, obj in enumerate(scene['objects']):
