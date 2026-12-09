@@ -14,6 +14,8 @@ for each frame of animation
     composite brush stroke into paint buffer
     end (for each particle)
 end (for each frame)
+
+a large part of this is done in the python files
 */
 
 StructuredBuffer<float3> positions;
