@@ -116,6 +116,9 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     if (dot(world_normal, camera_position - world_position) <= 0.0) {
         //clip = float4(2.0, 2.0, 2.0, 1.0);
     }
+    // I tried experimenting with culling but having strokes fade into
+    // view as Meier suggests. I didn't particularly like the look of
+    // it, so I got rid of it. 
 
     output.position = clip;
     output.world_position = world_position;
