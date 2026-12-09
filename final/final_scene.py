@@ -11,13 +11,15 @@ class PainterlyParticles:
                  sizes,
                  color_deltas,
                  angle_deltas,
-                 stroke_aspect_deltas):
+                 stroke_aspect_deltas,
+                 brush_choices):
         self.positions = positions
         self.normals = normals
         self.sizes = sizes
         self.color_deltas = color_deltas
         self.angle_deltas = angle_deltas
         self.stroke_aspect_deltas = stroke_aspect_deltas
+        self.brush_choices = brush_choices
 
 class TriangleMesh:
     """
@@ -408,5 +410,10 @@ def scatter_particles(mesh, particle_count, seed):
         high=0.25,
         size=particle_count
     ).astype(np.float32)
+    brush_choices = rng.uniform(
+        low=0.0,
+        high=1.0,
+        size=particle_count
+    ).astype(np.float32)
 
-    mesh.particles = PainterlyParticles(positions, normals, sizes, color_deltas, angle_deltas, stroke_aspect_deltas)
+    mesh.particles = PainterlyParticles(positions, normals, sizes, color_deltas, angle_deltas, stroke_aspect_deltas, brush_choices)

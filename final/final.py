@@ -38,22 +38,30 @@ def interpolate_transformation(transform_keyframes, t):
             return interp_transforms
     return interp_transforms
 
-def create_brush_texture(slang_device, brush_dir):
-    filename = os.path.join(brush_dir, "dry_brush_1.png")
-    gray = np.asarray(
-        Image.open(filename).convert('L').resize((32, 32), Image.LANCZOS),
-        dtype=np.uint8)
-    rgba = np.full((*gray.shape, 4), 255, dtype=np.uint8)
-    rgba[..., 3] = gray
-    height, width = rgba.shape[:2]
-
-    return slang_device.create_texture(
-        width=width,
-        height=height,
+def create_brush_textures(slang_device, brush_dir):
+    filenames = sorted(
+        os.path.join(brush_dir, name)
+        for name in os.listdir(brush_dir)
+        if name.lower().endswith(".png")
+    )
+    brush_textures = slang_device.create_texture(
+        type=spy.TextureType.texture_2d_array,
+        width=32,
+        height=32,
+        array_length=len(filenames),
         format=spy.Format.rgba8_unorm_srgb,
         usage=spy.TextureUsage.shader_resource,
-        data=np.array(rgba, dtype=np.uint8, copy=True, order='C').ravel()
     )
+
+    for layer, filename in enumerate(filenames):
+        gray = np.asarray(
+            Image.open(filename).convert('L').resize((32, 32), Image.LANCZOS),
+            dtype=np.uint8)
+        rgba = np.full((*gray.shape, 4), 255, dtype=np.uint8)
+        rgba[..., 3] = gray
+        brush_textures.copy_from_numpy(np.array(rgba, dtype=np.uint8, copy=True, order='C'), layer=layer)
+
+    return brush_textures
 
 def create_Kd_texture(slang_device, material, scene_dir):
     if 'texture' in material:
@@ -139,6 +147,8 @@ def final(args):
         [mesh.particles.angle_deltas for mesh in scene.meshes])
     all_stroke_aspect_deltas = np.concatenate(
         [mesh.particles.stroke_aspect_deltas for mesh in scene.meshes])
+    all_brush_choices = np.concatenate(
+        [mesh.particles.brush_choices for mesh in scene.meshes])
 
     gpu_particles = {
         'positions': spy.Tensor.empty(
@@ -153,6 +163,8 @@ def final(args):
             slang_device, shape=(particle_count,), dtype='float'),
         'sizes': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float'),
+        'brush_indices': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='uint'),
         'render_state': spy.RenderState({
             'viewports': [spy.Viewport.from_size(width, height)],
             'scissor_rects': [spy.ScissorRect.from_size(width, height)],
@@ -275,8 +287,10 @@ def final(args):
 
     Kd_sampler = slang_device.create_sampler()
 
-    brush_texture = create_brush_texture(slang_device, "final/brush_images")
+    brush_textures = create_brush_textures(slang_device, "final/brush_images")
     brush_sampler = slang_device.create_sampler()
+    brush_count = brush_textures.array_length
+    all_brush_indices = np.minimum((all_brush_choices * brush_count).astype(np.uint32), brush_count-1)
 
     def render_frame(command_encoder, t):
         t = t % scene.duration
@@ -374,6 +388,8 @@ def final(args):
             np.ascontiguousarray(all_angle_deltas[farthest_first], dtype=np.float32))
         gpu_particles['stroke_aspect_deltas'].copy_from_numpy(
             np.ascontiguousarray(all_stroke_aspect_deltas[farthest_first], dtype=np.float32))
+        gpu_particles['brush_indices'].copy_from_numpy(
+            np.ascontiguousarray(all_brush_indices[farthest_first], dtype=np.uint32))
 
         paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
         root = paint_pass.bind_pipeline(painterly_pipeline)
@@ -395,7 +411,8 @@ def final(args):
         cursor.find_field("stroke_angle").write(stroke_angle)
         cursor.find_field("stroke_aspect_deltas").write(gpu_particles['stroke_aspect_deltas'].storage)
         cursor.find_field("sizes").write(gpu_particles['sizes'].storage)
-        cursor.find_field("brush_texture").write(brush_texture)
+        cursor.find_field("brush_textures").write(brush_textures)
+        cursor.find_field("brush_indices").write(gpu_particles['brush_indices'].storage)
         cursor.find_field("brush_sampler").write(brush_sampler)
         paint_pass.set_render_state(gpu_particles['render_state'])
         paint_pass.draw(spy.DrawArguments({

@@ -34,7 +34,8 @@ Texture2D<float4> reference_picture;
 
 SamplerState brush_sampler;
 
-Texture2D<float4> brush_texture;
+Texture2DArray<float4> brush_textures;
+StructuredBuffer<uint> brush_indices;
 
 struct VertexOutput {
     float4 position : SV_Position;
@@ -42,6 +43,7 @@ struct VertexOutput {
     float3 world_normal : TEXCOORD1;
     float2 uv : TEXCOORD2;
     float3 color : TEXCOORD3;
+    nointerpolation uint brush_index : TEXCOORD4;
 };
 
 static const float2 corners[6] = {
@@ -121,11 +123,12 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     output.world_normal = world_normal;
     output.uv = float2(0.5 + 0.5 * corner.x, 0.5 - 0.5 * corner.y); // send to [0,1]
     output.color = saturate(base_color + color_deltas[stroke_id]);
+    output.brush_index = brush_indices[stroke_id];
 
     return output;
 }
 
 [shader("fragment")]
 float4 fragment_main(VertexOutput input) : SV_Target {
-    return float4(input.color, brush_texture.Sample(brush_sampler, input.uv).a);
+    return float4(input.color, brush_textures.Sample(brush_sampler, float3(input.uv, float(input.brush_index))).a);
 }
