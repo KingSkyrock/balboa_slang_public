@@ -8,12 +8,18 @@ class PainterlyParticles:
     def __init__(self, 
                  positions,
                  normals,
+                 tangents,
                  sizes,
-                 color_deltas):
+                 color_deltas,
+                 angle_deltas,
+                 stroke_aspect_deltas):
         self.positions = positions
         self.normals = normals
+        self.tangents = tangents
         self.sizes = sizes
         self.color_deltas = color_deltas
+        self.angle_deltas = angle_deltas
+        self.stroke_aspect_deltas = stroke_aspect_deltas
 
 class TriangleMesh:
     """
@@ -339,6 +345,7 @@ def parse_scene(filename : str) -> Scene:
     painterly_settings = {
         'brush_size': painterly.get('brush_size', 20.0),
         'density': density,
+        'stroke_aspect': painterly.get('stroke_aspect', 0.5),
     }
 
     return Scene(camera, background, meshes, duration, light_dir, light_color,
@@ -380,6 +387,40 @@ def scatter_particles(mesh, particle_count, seed):
     normals = w0 * n0 + w1 * n1 + w2 * n2
     normals = (normals / np.linalg.norm(normals, axis=1, keepdims=True)).astype(np.float32)
     positions = np.asarray(positions, dtype=np.float32)
+
+    # meier obtains orientation from a reference picture
+    # (like by sampling geometry)
+    # I will store orientation by particle and calculate 
+    # it using the UV map that is already used by texturing
+    verts = mesh.vertices[mesh.faces].astype(np.float64)
+    uvs = mesh.vertex_uvs[mesh.faces].astype(np.float64)
+
+    edge1 = verts[:, 1] - verts[:, 0]
+    edge2 = verts[:, 2] - verts[:, 0]
+    du1, dv1 = uvs[:, 1, 0] - uvs[:, 0, 0], uvs[:, 1, 1] - uvs[:, 0, 1]
+    du2, dv2 = uvs[:, 2, 0] - uvs[:, 0, 0], uvs[:, 2, 1] - uvs[:, 0, 1]
+
+    det = du1 * dv2 - du2 * dv1
+    valid_uv = np.abs(det) > 1e-12
+
+    dPdu = np.zeros_like(edge1)
+    dPdu[valid_uv] = (
+        edge1[valid_uv] * dv2[valid_uv, None] - edge2[valid_uv] * dv1[valid_uv, None]
+    ) / det[valid_uv, None]
+
+    tangents = dPdu[face_indices]
+    tangents -= np.sum(tangents * normals, axis=1, keepdims=True) * normals
+
+    # degenerate uvs
+    missing = np.linalg.norm(tangents, axis=1) <= 1e-6
+    if np.any(missing):
+        n = normals[missing]
+        # .9 is arbitrary
+        ref = np.where(np.abs(n[:, 0:1]) < 0.9, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0])
+        tangents[missing] = np.cross(ref, n)
+
+    tangents /= np.linalg.norm(tangents, axis=1, keepdims=True)
+    tangents = tangents.astype(np.float32)
     
     rng = np.random.default_rng(seed=seed)
     sizes = rng.uniform(
@@ -392,5 +433,15 @@ def scatter_particles(mesh, particle_count, seed):
         high=0.05,
         size=(particle_count, 3)
     ).astype(np.float32)
+    angle_deltas = np.radians(rng.uniform(
+        low=-10,
+        high=10,
+        size=particle_count
+    )).astype(np.float32)
+    stroke_aspect_deltas = rng.uniform(
+        low=-0.25,
+        high=0.25,
+        size=particle_count
+    ).astype(np.float32)
 
-    mesh.particles = PainterlyParticles(positions, normals, sizes, color_deltas)
+    mesh.particles = PainterlyParticles(positions, normals, tangents, sizes, color_deltas, angle_deltas, stroke_aspect_deltas)

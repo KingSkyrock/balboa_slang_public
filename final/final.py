@@ -95,6 +95,7 @@ def final(args):
     height = camera.resolution[1]
     a = width / height
     brush_size = scene.painterly['brush_size']
+    stroke_aspect = scene.painterly['stroke_aspect']
 
     # Upload meshes to GPU
     gpu_meshes = []
@@ -133,14 +134,24 @@ def final(args):
         [mesh.particles.color_deltas for mesh in scene.meshes])
     all_sizes = np.concatenate(
         [mesh.particles.sizes for mesh in scene.meshes])
+    all_angle_deltas = np.concatenate(
+        [mesh.particles.angle_deltas for mesh in scene.meshes])
+    all_stroke_aspect_deltas = np.concatenate(
+        [mesh.particles.stroke_aspect_deltas for mesh in scene.meshes])
 
     gpu_particles = {
         'positions': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float3'),
         'normals': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float3'),
+        'tangents': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float3'),
         'color_deltas': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float3'),
+        'angle_deltas': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float'),
+        'stroke_aspect_deltas': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='float'),
         'sizes': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float'),
         'render_state': spy.RenderState({
@@ -329,6 +340,7 @@ def final(args):
 
         world_position_list = []
         world_normal_list = []
+        world_tangent_list = []
         for mesh, (MVP, model_matrix, normal_matrix) in zip(scene.meshes, mesh_matrices):
             object_positions = mesh.particles.positions
             object_normals = mesh.particles.normals
@@ -338,12 +350,15 @@ def final(args):
                 [object_positions, np.ones((n, 1), dtype=np.float32)], axis=1)
             mesh_world_positions = (model_matrix @ homogeneous_positions.T).T[:, :3]
             mesh_world_normals = (normal_matrix @ object_normals.T).T
-
+            mesh_world_tangents = (model_matrix[:3, :3] @ mesh.particles.tangents.T).T
+           
+            world_tangent_list.append(mesh_world_tangents)
             world_position_list.append(mesh_world_positions)
             world_normal_list.append(mesh_world_normals)
 
         world_positions = np.concatenate(world_position_list)
         world_normals = np.concatenate(world_normal_list)
+        world_tangents = np.concatenate(world_tangent_list)
 
         homogeneous_world_positions = np.concatenate(
             [world_positions, np.ones((len(world_positions), 1), dtype=np.float32)], axis=1)
@@ -356,10 +371,16 @@ def final(args):
             np.ascontiguousarray(world_positions[farthest_first], dtype=np.float32))
         gpu_particles['normals'].copy_from_numpy(
             np.ascontiguousarray(world_normals[farthest_first], dtype=np.float32))
+        gpu_particles['tangents'].copy_from_numpy(
+             np.ascontiguousarray(world_tangents[farthest_first], dtype=np.float32))
         gpu_particles['color_deltas'].copy_from_numpy(
             np.ascontiguousarray(all_color_deltas[farthest_first], dtype=np.float32))
         gpu_particles['sizes'].copy_from_numpy(
             np.ascontiguousarray(all_sizes[farthest_first], dtype=np.float32))
+        gpu_particles['angle_deltas'].copy_from_numpy(
+            np.ascontiguousarray(all_angle_deltas[farthest_first], dtype=np.float32))
+        gpu_particles['stroke_aspect_deltas'].copy_from_numpy(
+            np.ascontiguousarray(all_stroke_aspect_deltas[farthest_first], dtype=np.float32))
 
         paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
         root = paint_pass.bind_pipeline(painterly_pipeline)
@@ -372,10 +393,14 @@ def final(args):
             spy.float3(cam_to_world[:3, 3]))
         cursor.find_field("positions").write(gpu_particles['positions'].storage)
         cursor.find_field("normals").write(gpu_particles['normals'].storage)
+        cursor.find_field("tangents").write(gpu_particles['tangents'].storage)
         cursor.find_field("brush_size").write(brush_size)
         cursor.find_field("image_size").write(spy.float2(width, height))
         cursor.find_field("reference_picture").write(color_image)
         cursor.find_field("color_deltas").write(gpu_particles['color_deltas'].storage)
+        cursor.find_field("angle_deltas").write(gpu_particles['angle_deltas'].storage)
+        cursor.find_field("stroke_aspect").write(stroke_aspect)
+        cursor.find_field("stroke_aspect_deltas").write(gpu_particles['stroke_aspect_deltas'].storage)
         cursor.find_field("sizes").write(gpu_particles['sizes'].storage)
         cursor.find_field("brush_texture").write(brush_texture)
         cursor.find_field("brush_sampler").write(brush_sampler)
