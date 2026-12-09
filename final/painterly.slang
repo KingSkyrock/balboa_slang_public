@@ -25,7 +25,7 @@ uniform float3 camera_position;
 uniform float brush_size;
 uniform float2 image_size;
 uniform float stroke_aspect;
-StructuredBuffer<float3> tangents;
+uniform float stroke_angle;
 StructuredBuffer<float> angle_deltas;
 StructuredBuffer<float> stroke_aspect_deltas;
 StructuredBuffer<float3> color_deltas;
@@ -49,7 +49,7 @@ static const float2 corners[6] = {
     float2(-1, -1), float2(1,  1), float2(-1, 1)
 };
 
-// for now each particle is drawn as a square made of two triangles
+// for now each particle is drawn as a rectangle made of two triangles
 [shader("vertex")]
 VertexOutput vertex_main(uint vid : SV_VertexID) {
     VertexOutput output;
@@ -71,18 +71,8 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     float stroke_size = brush_size * sizes[stroke_id];
     float2 center_pixel = screen_uv * image_size;
 
-    float4 clip_t = mul(MVP, float4(tangents[stroke_id], 0.0));
-    float2 dir_px = (clip_t.xy * clip.w - clip.xy * clip_t.w) * image_size;
-    float len = length(dir_px);
-    float2 dir = float2(1.0, 0.0);
-    if (len > 0.0001) {
-        dir = dir_px / len;
-    }
-
-    float angle = angle_deltas[stroke_id];
-    float c = cos(angle);
-    float s = sin(angle);
-    dir = float2(c * dir.x - s * dir.y, s * dir.x + c * dir.y);
+    float angle = stroke_angle + angle_deltas[stroke_id];
+    float2 dir = float2(cos(angle), sin(angle));
 
     float aspect = 1.0 + (stroke_aspect - 1.0) * (1.0 + stroke_aspect_deltas[stroke_id]);
     float2 perp = float2(-dir.y, dir.x);
