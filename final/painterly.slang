@@ -110,11 +110,10 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
         base_color = color_sum / weight_sum;
     }
 
-    // Cull the back facing ones. meier says not to do this in the paper
-    // some experimentation with culling vs not culling can be done
-    // to see what looks better
+    // Cull the back facing ones. commented out for now
+    // meier says to not do this and I think I agree with her
     if (dot(world_normal, camera_position - world_position) <= 0.0) {
-        clip = float4(2.0, 2.0, 2.0, 1.0);
+        //clip = float4(2.0, 2.0, 2.0, 1.0);
     }
 
     output.position = clip;
