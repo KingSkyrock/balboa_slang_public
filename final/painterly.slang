@@ -30,6 +30,8 @@ StructuredBuffer<float> aspect_ratios;
 StructuredBuffer<float3> color_deltas;
 StructuredBuffer<float> sizes;
 Texture2D<float4> reference_picture;
+Texture2D<float4> blurred_picture;
+StructuredBuffer<uint> color_blur;
 
 SamplerState brush_sampler;
 
@@ -98,6 +100,9 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
             );
 
             float4 refr = reference_picture.Load(int3(pixel, 0));
+            if (color_blur[stroke_id] != 0) {
+                refr.rgb = blurred_picture.Load(int3(pixel, 0)).rgb;
+            }
             color_sum += refr.rgb * refr.a;
             weight_sum += refr.a;
         }

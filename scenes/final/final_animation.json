@@ -1,0 +1,223 @@
+{
+  "duration": 28.0,
+  "camera": {
+    "resolution": [960, 540],
+    "s": 0.5,
+    "z_near": 0.05,
+    "transform_keyframes": [
+      {"time": 0.0, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-8.4, 9.31, 17.928], "up": [0, 1, 0]}}]},
+      {"time": 1.0, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-8.4, 9.31, 17.928], "up": [0, 1, 0]}}]},
+      {"time": 4.0, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-8.4, 1.65, 21.5], "up": [0, 1, 0]}}]},
+      {"time": 5.6, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-18.394, 1.999, 11.5], "up": [0, 1, 0]}}]},
+      {"time": 6.4, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-16.679, 2.173, 5.916], "up": [0, 1, 0]}}]},
+      {"time": 7.2, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-15.821, 2.173, 4.818], "up": [0, 1, 0]}}]},
+      {"time": 8.3, "transform": [{"lookat": {"position": [-8.4, 1.65, 11.5], "target": [-8.4, 1.65, 1.5], "up": [0, 1, 0]}}]},
+      {"time": 11.0, "transform": [{"lookat": {"position": [-8.4, 1.65, 6.8], "target": [-8.4, 1.388, -3.197], "up": [0, 1, 0]}}]},
+      {"time": 12.5, "transform": [{"lookat": {"position": [-8.4, 1.65, 3.0], "target": [-7.961, 1.311, -6.985], "up": [0, 1, 0]}}]},
+      {"time": 14.5, "transform": [{"lookat": {"position": [-7.6, 1.65, -0.15], "target": [2.4, 1.649, -0.15], "up": [0, 1, 0]}}]},
+      {"time": 18.5, "transform": [{"lookat": {"position": [-1.0, 1.65, -0.347], "target": [8.998, 1.469, -0.347], "up": [0, 1, 0]}}]},
+      {"time": 22.5, "transform": [{"lookat": {"position": [5.5, 1.65, -0.15], "target": [15.494, 1.301, -0.15], "up": [0, 1, 0]}}]},
+      {"time": 24.0, "transform": [{"lookat": {"position": [5.5, 1.65, -0.15], "target": [15.494, 1.301, -0.15], "up": [0, 1, 0]}}]},
+      {"time": 25.5, "transform": [{"lookat": {"position": [5.5, 1.65, -0.15], "target": [13.79, 7.242, -0.15], "up": [0, 1, 0]}}]},
+      {"time": 27.0, "transform": [{"lookat": {"position": [5.5, 1.65, -0.15], "target": [8.92, 11.047, -0.15], "up": [0, 1, 0]}}]},
+      {"time": 28.0, "transform": [{"lookat": {"position": [5.5, 1.65, -0.15], "target": [8.92, 11.047, -0.15], "up": [0, 1, 0]}}]}
+    ]
+  },
+  "background": [0.5, 0.6, 0.7],
+  "light": {"light_dir": [-0.1516, 0.4876, 0.8598], "light_color": [1.3, 1.22, 1.1], "ambient_color": [0.414, 0.556, 0.773]},
+  "painterly": {"brush_size": 20.0, "stroke_density": 0.245, "stroke_aspect": 1.5, "stroke_angle": 0, "underpaint": true, "underpaint_radius": 24, "color_blur_radius": 12},
+  "objects": [
+    {
+      "filename": "chapel/sky_dome.ply",
+      "transform": [{"scale": [30000.0, 30000.0, 30000.0]}, {"rotate_y": [114.8]}],
+      "material": {"texture": "chapel/sky_rustig_koppie.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.15},
+      "painterly": {"brush_size": 40.0, "stroke_density": 3e-09, "stroke_aspect": 2.5, "stroke_angle": 0, "color_jitter": 0.02}
+    },
+    {
+      "filename": "chapel/meadow_band0.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 0.333333333, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band1.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 0.03, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band2.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 0.0075, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band3.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 0.001875, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band4.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 0.00046875, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band5.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 0.000117187, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band6.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 2.9297e-05, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/meadow_band7.ply",
+      "material": {"texture": "chapel/grass.png", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.3, "brightness": 1.15},
+      "painterly": {"brush_size": 22.0, "stroke_density": 7.324e-06, "stroke_aspect": 2.0, "stroke_angle": 80, "color_jitter": 0.035}
+    },
+    {
+      "filename": "chapel/ridge_band0.ply",
+      "material": {"texture": "chapel/terrain002_color.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.4, "brightness": 1.25},
+      "painterly": {"brush_size": 24.0, "stroke_density": 2.268e-06, "stroke_aspect": 2.2, "stroke_angle": 0, "color_jitter": 0.03}
+    },
+    {
+      "filename": "chapel/ridge_band1.ply",
+      "material": {"texture": "chapel/terrain002_color.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.4, "brightness": 1.25},
+      "painterly": {"brush_size": 24.0, "stroke_density": 5.21e-07, "stroke_aspect": 2.2, "stroke_angle": 0, "color_jitter": 0.03}
+    },
+    {
+      "filename": "chapel/ridge_band2.ply",
+      "material": {"texture": "chapel/terrain002_color.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.4, "brightness": 1.25},
+      "painterly": {"brush_size": 24.0, "stroke_density": 1.3e-07, "stroke_aspect": 2.2, "stroke_angle": 0, "color_jitter": 0.03}
+    },
+    {
+      "filename": "chapel/ridge_band3.ply",
+      "material": {"texture": "chapel/terrain002_color.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.4, "brightness": 1.25},
+      "painterly": {"brush_size": 24.0, "stroke_density": 3.3e-08, "stroke_aspect": 2.2, "stroke_angle": 0, "color_jitter": 0.03}
+    },
+    {
+      "filename": "chapel/chapel.ply",
+      "transform": [{"rotate_x": [-90]}, {"translate": [-0.33, -2.66, 0.05]}],
+      "material": {"texture": "chapel/chapel_diffuse.jpg", "Ks": [0.03, 0.03, 0.03], "exponent": 10.0, "saturation": 1.15, "brightness": 1.05},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.1875, "stroke_aspect": 1.5, "stroke_angle": 80, "color_jitter": 0.02}
+    },
+    {
+      "filename": "custom_assets/bear-sp22.ply",
+      "transform": [{"scale": [0.25, 0.25, 0.25]}, {"rotate_y": [180]}, {"translate": [-8.1841, 0.0425, 18.2178]}],
+      "material": {"texture": "custom_assets/TCom_Rock_CliffGranite4_header.jpg", "Ks": [0.1, 0.1, 0.1], "exponent": 20.0},
+      "painterly": {"brush_size": 15.0, "stroke_density": 0.1, "stroke_aspect": 1.5, "stroke_angle": 90, "color_jitter": 0.03}
+    },
+    {
+      "filename": "chapel/trees/tree_small_02_trunk.ply",
+      "transform": [{"scale": [2.0, 2.0, 2.0]}, {"rotate_y": [30]}, {"translate": [-13.5, 0.0, 23.5]}],
+      "material": {"texture": "chapel/trees/tree_small_02_trunk.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.03, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/tree_small_02_branches.ply",
+      "transform": [{"scale": [2.0, 2.0, 2.0]}, {"rotate_y": [30]}, {"translate": [-13.5, 0.0, 23.5]}],
+      "material": {"texture": "chapel/trees/tree_small_02_branches.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.03, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/tree_small_02_leaves.ply",
+      "transform": [{"scale": [2.0, 2.0, 2.0]}, {"rotate_y": [30]}, {"translate": [-13.5, 0.0, 23.5]}],
+      "material": {"texture": "chapel/trees/tree_small_02_leaves.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.25, "brightness": 1.1},
+      "painterly": {"brush_size": 16.0, "stroke_density": 0.03, "stroke_aspect": 1.4, "stroke_angle": 30, "color_jitter": 0.03, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_02_trunk.ply",
+      "transform": [{"scale": [1.7, 1.7, 1.7]}, {"rotate_y": [-20]}, {"translate": [-2.0, 0.0, 26.0]}],
+      "material": {"texture": "chapel/trees/island_tree_02_trunk.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.03, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_02_branches.ply",
+      "transform": [{"scale": [1.7, 1.7, 1.7]}, {"rotate_y": [-20]}, {"translate": [-2.0, 0.0, 26.0]}],
+      "material": {"texture": "chapel/trees/island_tree_02_branches.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.03, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_02_leaves.ply",
+      "transform": [{"scale": [1.7, 1.7, 1.7]}, {"rotate_y": [-20]}, {"translate": [-2.0, 0.0, 26.0]}],
+      "material": {"texture": "chapel/trees/island_tree_02_leaves.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.25, "brightness": 1.1},
+      "painterly": {"brush_size": 16.0, "stroke_density": 0.03, "stroke_aspect": 1.4, "stroke_angle": 30, "color_jitter": 0.03, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_01_trunk.ply",
+      "transform": [{"scale": [2.0, 2.0, 2.0]}, {"rotate_y": [60]}, {"translate": [-21.9, 0.0, 7.9]}],
+      "material": {"texture": "chapel/trees/island_tree_01_trunk.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.020833, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_01_branches.ply",
+      "transform": [{"scale": [2.0, 2.0, 2.0]}, {"rotate_y": [60]}, {"translate": [-21.9, 0.0, 7.9]}],
+      "material": {"texture": "chapel/trees/island_tree_01_branches.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.020833, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_01_leaves.ply",
+      "transform": [{"scale": [2.0, 2.0, 2.0]}, {"rotate_y": [60]}, {"translate": [-21.9, 0.0, 7.9]}],
+      "material": {"texture": "chapel/trees/island_tree_01_leaves.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.25, "brightness": 1.1},
+      "painterly": {"brush_size": 16.0, "stroke_density": 0.020833, "stroke_aspect": 1.4, "stroke_angle": 30, "color_jitter": 0.03, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/tree_small_02_trunk.ply",
+      "transform": [{"scale": [1.6, 1.6, 1.6]}, {"rotate_y": [140]}, {"translate": [-4.5, 0.0, 34.0]}],
+      "material": {"texture": "chapel/trees/tree_small_02_trunk.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.015306, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/tree_small_02_branches.ply",
+      "transform": [{"scale": [1.6, 1.6, 1.6]}, {"rotate_y": [140]}, {"translate": [-4.5, 0.0, 34.0]}],
+      "material": {"texture": "chapel/trees/tree_small_02_branches.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.015306, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/tree_small_02_leaves.ply",
+      "transform": [{"scale": [1.6, 1.6, 1.6]}, {"rotate_y": [140]}, {"translate": [-4.5, 0.0, 34.0]}],
+      "material": {"texture": "chapel/trees/tree_small_02_leaves.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.25, "brightness": 1.1},
+      "painterly": {"brush_size": 16.0, "stroke_density": 0.015306, "stroke_aspect": 1.4, "stroke_angle": 30, "color_jitter": 0.03, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_01_trunk.ply",
+      "transform": [{"scale": [1.8, 1.8, 1.8]}, {"rotate_y": [-40]}, {"translate": [-18.5, 0.0, 30.0]}],
+      "material": {"texture": "chapel/trees/island_tree_01_trunk.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.015306, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_01_branches.ply",
+      "transform": [{"scale": [1.8, 1.8, 1.8]}, {"rotate_y": [-40]}, {"translate": [-18.5, 0.0, 30.0]}],
+      "material": {"texture": "chapel/trees/island_tree_01_branches.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.015306, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_01_leaves.ply",
+      "transform": [{"scale": [1.8, 1.8, 1.8]}, {"rotate_y": [-40]}, {"translate": [-18.5, 0.0, 30.0]}],
+      "material": {"texture": "chapel/trees/island_tree_01_leaves.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.25, "brightness": 1.1},
+      "painterly": {"brush_size": 16.0, "stroke_density": 0.015306, "stroke_aspect": 1.4, "stroke_angle": 30, "color_jitter": 0.03, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_02_trunk.ply",
+      "transform": [{"scale": [1.5, 1.5, 1.5]}, {"rotate_y": [100]}, {"translate": [-24.0, 0.0, 18.0]}],
+      "material": {"texture": "chapel/trees/island_tree_02_trunk.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.020833, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_02_branches.ply",
+      "transform": [{"scale": [1.5, 1.5, 1.5]}, {"rotate_y": [100]}, {"translate": [-24.0, 0.0, 18.0]}],
+      "material": {"texture": "chapel/trees/island_tree_02_branches.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.1, "brightness": 1.1},
+      "painterly": {"brush_size": 14.0, "stroke_density": 0.020833, "stroke_aspect": 1.8, "stroke_angle": 85, "color_jitter": 0.04, "color_blur": true}
+    },
+    {
+      "filename": "chapel/trees/island_tree_02_leaves.ply",
+      "transform": [{"scale": [1.5, 1.5, 1.5]}, {"rotate_y": [100]}, {"translate": [-24.0, 0.0, 18.0]}],
+      "material": {"texture": "chapel/trees/island_tree_02_leaves.jpg", "Ks": [0, 0, 0], "exponent": 1.0, "saturation": 1.25, "brightness": 1.1},
+      "painterly": {"brush_size": 16.0, "stroke_density": 0.020833, "stroke_aspect": 1.4, "stroke_angle": 30, "color_jitter": 0.03, "color_blur": true}
+    },
+    {
+      "filename": "custom_assets/bear-sp22.ply",
+      "transform": [{"scale": [0.05, 0.05, 0.05]}, {"rotate_y": [-90]}, {"translate": [10.183, 1.7125, 0.3135]}],
+      "material": {"texture": "custom_assets/TCom_Rock_CliffGranite4_header.jpg", "Ks": [0.1, 0.1, 0.1], "exponent": 20.0},
+      "painterly": {"brush_size": 8.0, "stroke_density": 0.333333, "stroke_aspect": 1.3, "stroke_angle": 90, "color_jitter": 0.02}
+    }
+  ]
+}

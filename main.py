@@ -141,6 +141,9 @@ if __name__ == "__main__":
     p = subparsers.add_parser("final")
     p.add_argument('scene')
     p.add_argument('-time', type=float, default=0)
+    p.add_argument('-output', type=str, default=argparse.SUPPRESS)
+    p.add_argument('-duration', type=float, default=None)
+    p.add_argument('-fps', type=int, default=30)
     p.set_defaults(func=final.final)
 
     args = parser.parse_args()

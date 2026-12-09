@@ -123,7 +123,8 @@ class Scene:
                  duration,
                  light_dir,
                  light_color,
-                 painterly=None):
+                 painterly=None,
+                 ambient_color=(0.2, 0.2, 0.2)):
         self.camera = camera
         self.background = background
         self.meshes = meshes
@@ -131,6 +132,7 @@ class Scene:
         self.light_dir = light_dir
         self.light_color = light_color
         self.painterly = painterly
+        self.ambient_color = ambient_color
 
     def __repr__(self):
         return (
@@ -316,6 +318,7 @@ def parse_scene(filename : str) -> Scene:
             'stroke_aspect': painterly.get('stroke_aspect', 0.5),
             'stroke_angle': painterly.get('stroke_angle', 0.0),
             'color_jitter': painterly.get('color_jitter', 0.05),
+            'color_blur': painterly.get('color_blur', False),
         }
         meshes = []
         for index, obj in enumerate(scene['objects']):
@@ -353,6 +356,7 @@ def parse_scene(filename : str) -> Scene:
 
         light_dir = (1.0 / math.sqrt(3.0), 1.0 / math.sqrt(3.0), 1.0 / math.sqrt(3.0))
         light_color = (1.0, 1.0, 1.0)
+        ambient_color = (0.2, 0.2, 0.2)
         if 'light' in scene:
             light = scene['light']
             if 'light_dir' in light:
@@ -361,14 +365,19 @@ def parse_scene(filename : str) -> Scene:
                 light_dir = tuple((np.asarray(light_dir) / np.linalg.norm(light_dir)).tolist())
             if 'light_color' in light:
                 light_color = light['light_color']
+            if 'ambient_color' in light:
+                ambient_color = light['ambient_color']
 
     painterly_settings = {
         **scene_painterly,
         'density': density,
+        'underpaint': painterly.get('underpaint', True),
+        'underpaint_radius': painterly.get('underpaint_radius', 24),
+        'color_blur_radius': painterly.get('color_blur_radius', 12),
     }
 
     return Scene(camera, background, meshes, duration, light_dir, light_color,
-                 painterly_settings)
+                 painterly_settings, ambient_color)
 
 def world_area(mesh, world_matrix):
     vertices = mesh.vertices.astype(np.float64) @ world_matrix[:3, :3].T

@@ -1,0 +1,22 @@
+Credits for scenes/final/final_animation.json
+
+Chapel (chapel.ply, chapel_diffuse.jpg)
+"Chapel of St Mary Magdalene" by artfletch, Sketchfab: https://sketchfab.com/3d-models/chapel-of-st-mary-magdalene-8c7174aeba07448ab3098591dfb252ce
+
+Sky (sky_rustig_koppie.jpg)
+"Rustig Koppie (Pure Sky)", Poly Haven: https://polyhaven.com/a/rustig_koppie_puresky
+
+Mountains (ridge_band*.ply, terrain002_color.jpg)
+"Terrain002", ambientCG: https://ambientcg.com/view?id=Terrain002
+
+Meadow texture (grass.png)
+Grass_01 from "Hand-Painted Watercolor Terrain Texture Pack" by Jonas Voland / Voxel Core Lab: https://voxelcorelab.itch.io/watercolor-terrain-textures
+
+Trees (trees/*)
+"Tree Small 02", "Island Tree 01" and "Island Tree 02", Poly Haven: https://polyhaven.com/a/tree_small_02, https://polyhaven.com/a/island_tree_01, https://polyhaven.com/a/island_tree_02
+
+Bear statue (../custom_assets/bear-sp22.ply)
+See scenes/final/custom_assets/credits.txt
+
+LLM assistance
+Preparing these assets for the renderer was done with LLM assistance, for example converting the chapel scan to PLY and removing its scan base, turning the Terrain002 heightmap into the mountain meshes, thinning the tree leaves to keep file sizes down, and downscaling textures. The sky dome (sky_dome.ply) and meadow (meadow_band*.ply) meshes were generated with LLM assistance.

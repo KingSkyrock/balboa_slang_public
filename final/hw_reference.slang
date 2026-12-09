@@ -13,6 +13,9 @@ uniform float3 Ks;
 uniform float exponent;
 Texture2D<float4> Kd_texture;
 SamplerState Kd_sampler;
+uniform float saturation;
+uniform float brightness;
+uniform float3 ambient_color;
 
 struct VertexOutput {
     float4 position : SV_Position;
@@ -43,6 +46,8 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
 float4 fragment_main(VertexOutput input) : SV_Target {
     // access texture
     float3 Kd = Kd_texture.Sample(Kd_sampler, input.uv).rgb;
+    float luminance = dot(Kd, float3(0.2126, 0.7152, 0.0722));
+    Kd = saturate((luminance + (Kd - luminance) * saturation) * brightness);
 
     float3 surface_normal = normalize(input.world_normal);
     float3 light_direction = normalize(light_dir);
@@ -57,7 +62,7 @@ float4 fragment_main(VertexOutput input) : SV_Target {
         specular = Ks * light_color * pow(max(0.0, dot(r, view_direction)), exponent);
     }
     
-    float3 ambient = 0.2 * Kd;
+    float3 ambient = ambient_color * Kd;
 
     float3 color = ambient + diffuse + specular;
     return float4(color, 1.0);

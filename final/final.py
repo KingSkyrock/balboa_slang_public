@@ -6,6 +6,7 @@ import image
 from PIL import Image
 import os
 from . import final_scene
+from . import record
 
 def interpolate_transformation(transform_keyframes, t):
     # Find the two keyframes surrounding t and linearly
@@ -37,6 +38,35 @@ def interpolate_transformation(transform_keyframes, t):
                 interp_transforms.append({f"{name}": new_vals});
             return interp_transforms
     return interp_transforms
+
+def interpolate_camera(transform_keyframes, t):
+    if any(len(k["transform"]) != 1 or "lookat" not in k["transform"][0] for k in transform_keyframes):
+        return interpolate_transformation(transform_keyframes, t)
+    times = [k["time"] for k in transform_keyframes]
+    i = 0
+    while i < len(times) - 2 and t > times[i + 1]:
+        i += 1
+    u = min(max((t - times[i]) / (times[i + 1] - times[i]), 0.0), 1.0)
+    lookat = {}
+    for key in ["position", "target", "up"]:
+        points = [np.array(k["transform"][0]["lookat"][key], dtype=np.float64) for k in transform_keyframes]
+        p0, p1, p2, p3 = points[max(i - 1, 0)], points[i], points[i + 1], points[min(i + 2, len(points) - 1)]
+        if np.allclose(p1, p2):
+            lookat[key] = p1
+            continue
+        starts_at_rest = i == 0 or np.allclose(p0, p1)
+        ends_at_rest = i + 2 >= len(points) or np.allclose(p2, p3)
+        if starts_at_rest and ends_at_rest:
+            s = u * u * (3 - 2 * u)
+        elif starts_at_rest:
+            s = u * u * (2 - u)
+        elif ends_at_rest:
+            s = 1 - (1 - u) * (1 - u) * (1 + u)
+        else:
+            s = u
+        lookat[key] = 0.5 * (2 * p1 + (p2 - p0) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s ** 2
+                             + (3 * p1 - p0 - 3 * p2 + p3) * s ** 3)
+    return [{"lookat": lookat}]
 
 def create_brush_textures(slang_device, brush_dir):
     filenames = sorted(
@@ -146,6 +176,10 @@ def final(args):
         [mesh.particles.aspect_ratios for mesh in scene.meshes])
     all_brush_choices = np.concatenate(
         [mesh.particles.brush_choices for mesh in scene.meshes])
+    all_color_blur = np.concatenate(
+        [np.full(len(mesh.particles.positions), int(mesh.painterly['color_blur']), dtype=np.uint32)
+         for mesh in scene.meshes])
+    uses_color_blur = bool(all_color_blur.any())
 
     gpu_particles = {
         'positions': spy.Tensor.empty(
@@ -161,6 +195,8 @@ def final(args):
         'sizes': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float'),
         'brush_indices': spy.Tensor.empty(
+            slang_device, shape=(particle_count,), dtype='uint'),
+        'color_blur': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='uint'),
         'render_state': spy.RenderState({
             'viewports': [spy.Viewport.from_size(width, height)],
@@ -190,9 +226,17 @@ def final(args):
                spy.TextureUsage.shader_resource |
                spy.TextureUsage.copy_source)
     )
+    blurred_image = slang_device.create_texture(
+        width=width,
+        height=height,
+        format=spy.Format.rgba32_float,
+        usage=(spy.TextureUsage.render_target |
+               spy.TextureUsage.shader_resource)
+    )
     color_view = color_image.create_view()
     depth_view = depth_image.create_view()
     paint_view = paint_image.create_view()
+    blurred_view = blurred_image.create_view()
 
     pipeline = slang_device.create_render_pipeline(
         program=program,
@@ -262,8 +306,43 @@ def final(args):
                 'store_op': spy.StoreOp.store,
                 'clear_value': spy.float4(\
                     scene.background[0],
-                    scene.background[1], 
+                    scene.background[1],
                     scene.background[2], 1.0),
+            })
+        ],
+    })
+
+    underpaint_program = slang_device.load_program(
+        "final/underpaint.slang",
+        ["vertex_main", "fragment_main"]
+    )
+    underpaint_pipeline = slang_device.create_render_pipeline(
+        program=underpaint_program,
+        input_layout=None,
+        primitive_topology=spy.PrimitiveTopology.triangle_list,
+        targets=[
+            spy.ColorTargetDesc({"format": paint_image.format})
+        ],
+        rasterizer=spy.RasterizerDesc({
+            "cull_mode": spy.CullMode.none
+        }),
+    )
+    paint_over_underpaint_pass_desc = spy.RenderPassDesc({
+        'color_attachments': [
+            spy.RenderPassColorAttachment({
+                'view': paint_view,
+                'load_op': spy.LoadOp.load,
+                'store_op': spy.StoreOp.store,
+            })
+        ],
+    })
+    blur_pass_desc = spy.RenderPassDesc({
+        'color_attachments': [
+            spy.RenderPassColorAttachment({
+                'view': blurred_view,
+                'load_op': spy.LoadOp.clear,
+                'store_op': spy.StoreOp.store,
+                'clear_value': spy.float4(0, 0, 0, 0),
             })
         ],
     })
@@ -294,7 +373,7 @@ def final(args):
         # HW 2.7 TODO: compute cam_to_world and view matrix
         # remember to handle animation if keyframes exist
         if camera.transform_keyframes:
-            cam_transforms = interpolate_transformation(camera.transform_keyframes, t)
+            cam_transforms = interpolate_camera(camera.transform_keyframes, t)
             cam_to_world = final_scene.compose_transformations(cam_transforms)
         else:
             cam_to_world = camera.cam_to_world
@@ -338,6 +417,9 @@ def final(args):
             cursor.find_field("Kd_sampler").write(Kd_sampler)
             cursor.find_field("Ks").write(spy.float3(mesh.material['Ks']))
             cursor.find_field("exponent").write(mesh.material['exponent'])
+            cursor.find_field("saturation").write(float(mesh.material.get('saturation', 1.0)))
+            cursor.find_field("brightness").write(float(mesh.material.get('brightness', 1.0)))
+            cursor.find_field("ambient_color").write(spy.float3(scene.ambient_color))
 
             render_pass.set_render_state(gpu_mesh['render_state'])
             render_pass.draw_indexed(spy.DrawArguments({
@@ -387,8 +469,41 @@ def final(args):
             np.ascontiguousarray(all_aspect_ratios[farthest_first], dtype=np.float32))
         gpu_particles['brush_indices'].copy_from_numpy(
             np.ascontiguousarray(all_brush_indices[farthest_first], dtype=np.uint32))
+        gpu_particles['color_blur'].copy_from_numpy(
+            np.ascontiguousarray(all_color_blur[farthest_first], dtype=np.uint32))
 
-        paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
+        if uses_color_blur:
+            blur_pass = command_encoder.begin_render_pass(blur_pass_desc)
+            blur_cursor = spy.ShaderCursor(blur_pass.bind_pipeline(underpaint_pipeline))
+            blur_cursor.find_field("reference_picture").write(color_image)
+            blur_cursor.find_field("image_size").write(spy.float2(width, height))
+            blur_cursor.find_field("radius").write(int(scene.painterly['color_blur_radius']))
+            blur_cursor.find_field("background").write(spy.float3(scene.background))
+            blur_pass.set_render_state(gpu_particles['render_state'])
+            blur_pass.draw(spy.DrawArguments({
+                "vertex_count": 3,
+                "instance_count": 1,
+                "start_vertex_location": 0,
+            }))
+            blur_pass.end()
+
+        if scene.painterly['underpaint']:
+            underpaint_pass = command_encoder.begin_render_pass(paint_pass_desc)
+            underpaint_cursor = spy.ShaderCursor(underpaint_pass.bind_pipeline(underpaint_pipeline))
+            underpaint_cursor.find_field("reference_picture").write(color_image)
+            underpaint_cursor.find_field("image_size").write(spy.float2(width, height))
+            underpaint_cursor.find_field("radius").write(int(scene.painterly['underpaint_radius']))
+            underpaint_cursor.find_field("background").write(spy.float3(scene.background))
+            underpaint_pass.set_render_state(gpu_particles['render_state'])
+            underpaint_pass.draw(spy.DrawArguments({
+                "vertex_count": 3,
+                "instance_count": 1,
+                "start_vertex_location": 0,
+            }))
+            underpaint_pass.end()
+            paint_pass = command_encoder.begin_render_pass(paint_over_underpaint_pass_desc)
+        else:
+            paint_pass = command_encoder.begin_render_pass(paint_pass_desc)
         root = paint_pass.bind_pipeline(painterly_pipeline)
         cursor = spy.ShaderCursor(root)
 
@@ -401,6 +516,8 @@ def final(args):
         cursor.find_field("normals").write(gpu_particles['normals'].storage)
         cursor.find_field("image_size").write(spy.float2(width, height))
         cursor.find_field("reference_picture").write(color_image)
+        cursor.find_field("blurred_picture").write(blurred_image)
+        cursor.find_field("color_blur").write(gpu_particles['color_blur'].storage)
         cursor.find_field("color_deltas").write(gpu_particles['color_deltas'].storage)
         cursor.find_field("angles").write(gpu_particles['angles'].storage)
         cursor.find_field("aspect_ratios").write(gpu_particles['aspect_ratios'].storage)
@@ -427,6 +544,11 @@ def final(args):
             render_frame(command_encoder, vars['time'])
 
         app.run(vars, render, update)
+    elif args.output.endswith('.mp4'):
+        record.record_final(
+            slang_device, render_frame, paint_image, args.output,
+            duration=args.duration if getattr(args, 'duration', None) is not None else scene.duration,
+            fps=getattr(args, 'fps', 30))
     else:
         t = args.time % scene.duration if hasattr(args, 'time') else 0.0
         command_encoder = slang_device.create_command_encoder()
