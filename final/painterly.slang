@@ -24,12 +24,9 @@ uniform float4x4 MVP;
 uniform float4x4 model_matrix;
 uniform float3x3 normal_matrix;
 uniform float3 camera_position;
-uniform float brush_size;
 uniform float2 image_size;
-uniform float stroke_aspect;
-uniform float stroke_angle;
-StructuredBuffer<float> angle_deltas;
-StructuredBuffer<float> stroke_aspect_deltas;
+StructuredBuffer<float> angles;
+StructuredBuffer<float> aspect_ratios;
 StructuredBuffer<float3> color_deltas;
 StructuredBuffer<float> sizes;
 Texture2D<float4> reference_picture;
@@ -72,13 +69,13 @@ VertexOutput vertex_main(uint vid : SV_VertexID) {
     float2 perspective_coordinate = clip.xy / clip.w;
     float2 screen_uv = float2(0.5 + 0.5 * perspective_coordinate.x, 0.5 - 0.5 * perspective_coordinate.y);
 
-    float stroke_size = brush_size * sizes[stroke_id];
+    float stroke_size = sizes[stroke_id];
     float2 center_pixel = screen_uv * image_size;
 
-    float angle = stroke_angle + angle_deltas[stroke_id];
+    float angle = angles[stroke_id];
     float2 dir = float2(cos(angle), sin(angle));
 
-    float aspect = 1.0 + (stroke_aspect - 1.0) * (1.0 + stroke_aspect_deltas[stroke_id]);
+    float aspect = aspect_ratios[stroke_id];
     float2 perp = float2(-dir.y, dir.x);
     float root_aspect = sqrt(aspect);
     float half_len = 0.5 * stroke_size * root_aspect;

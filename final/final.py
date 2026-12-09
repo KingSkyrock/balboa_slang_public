@@ -102,9 +102,6 @@ def final(args):
     width = camera.resolution[0]
     height = camera.resolution[1]
     a = width / height
-    brush_size = scene.painterly['brush_size']
-    stroke_aspect = scene.painterly['stroke_aspect']
-    stroke_angle = float(np.radians(scene.painterly['stroke_angle']))
 
     # Upload meshes to GPU
     gpu_meshes = []
@@ -143,10 +140,10 @@ def final(args):
         [mesh.particles.color_deltas for mesh in scene.meshes])
     all_sizes = np.concatenate(
         [mesh.particles.sizes for mesh in scene.meshes])
-    all_angle_deltas = np.concatenate(
-        [mesh.particles.angle_deltas for mesh in scene.meshes])
-    all_stroke_aspect_deltas = np.concatenate(
-        [mesh.particles.stroke_aspect_deltas for mesh in scene.meshes])
+    all_angles = np.concatenate(
+        [mesh.particles.angles for mesh in scene.meshes])
+    all_aspect_ratios = np.concatenate(
+        [mesh.particles.aspect_ratios for mesh in scene.meshes])
     all_brush_choices = np.concatenate(
         [mesh.particles.brush_choices for mesh in scene.meshes])
 
@@ -157,9 +154,9 @@ def final(args):
             slang_device, shape=(particle_count,), dtype='float3'),
         'color_deltas': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float3'),
-        'angle_deltas': spy.Tensor.empty(
+        'angles': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float'),
-        'stroke_aspect_deltas': spy.Tensor.empty(
+        'aspect_ratios': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float'),
         'sizes': spy.Tensor.empty(
             slang_device, shape=(particle_count,), dtype='float'),
@@ -384,10 +381,10 @@ def final(args):
             np.ascontiguousarray(all_color_deltas[farthest_first], dtype=np.float32))
         gpu_particles['sizes'].copy_from_numpy(
             np.ascontiguousarray(all_sizes[farthest_first], dtype=np.float32))
-        gpu_particles['angle_deltas'].copy_from_numpy(
-            np.ascontiguousarray(all_angle_deltas[farthest_first], dtype=np.float32))
-        gpu_particles['stroke_aspect_deltas'].copy_from_numpy(
-            np.ascontiguousarray(all_stroke_aspect_deltas[farthest_first], dtype=np.float32))
+        gpu_particles['angles'].copy_from_numpy(
+            np.ascontiguousarray(all_angles[farthest_first], dtype=np.float32))
+        gpu_particles['aspect_ratios'].copy_from_numpy(
+            np.ascontiguousarray(all_aspect_ratios[farthest_first], dtype=np.float32))
         gpu_particles['brush_indices'].copy_from_numpy(
             np.ascontiguousarray(all_brush_indices[farthest_first], dtype=np.uint32))
 
@@ -402,14 +399,11 @@ def final(args):
             spy.float3(cam_to_world[:3, 3]))
         cursor.find_field("positions").write(gpu_particles['positions'].storage)
         cursor.find_field("normals").write(gpu_particles['normals'].storage)
-        cursor.find_field("brush_size").write(brush_size)
         cursor.find_field("image_size").write(spy.float2(width, height))
         cursor.find_field("reference_picture").write(color_image)
         cursor.find_field("color_deltas").write(gpu_particles['color_deltas'].storage)
-        cursor.find_field("angle_deltas").write(gpu_particles['angle_deltas'].storage)
-        cursor.find_field("stroke_aspect").write(stroke_aspect)
-        cursor.find_field("stroke_angle").write(stroke_angle)
-        cursor.find_field("stroke_aspect_deltas").write(gpu_particles['stroke_aspect_deltas'].storage)
+        cursor.find_field("angles").write(gpu_particles['angles'].storage)
+        cursor.find_field("aspect_ratios").write(gpu_particles['aspect_ratios'].storage)
         cursor.find_field("sizes").write(gpu_particles['sizes'].storage)
         cursor.find_field("brush_textures").write(brush_textures)
         cursor.find_field("brush_indices").write(gpu_particles['brush_indices'].storage)

@@ -10,15 +10,15 @@ class PainterlyParticles:
                  normals,
                  sizes,
                  color_deltas,
-                 angle_deltas,
-                 stroke_aspect_deltas,
+                 angles,
+                 aspect_ratios,
                  brush_choices):
         self.positions = positions
         self.normals = normals
         self.sizes = sizes
         self.color_deltas = color_deltas
-        self.angle_deltas = angle_deltas
-        self.stroke_aspect_deltas = stroke_aspect_deltas
+        self.angles = angles
+        self.aspect_ratios = aspect_ratios
         self.brush_choices = brush_choices
 
 class TriangleMesh:
@@ -44,7 +44,8 @@ class TriangleMesh:
                  model_matrix,
                  transform_keyframes,
                  material,
-                 particles):
+                 particles,
+                 painterly=None):
         self.vertices = vertices
         self.faces = faces
         self.vertex_colors = vertex_colors
@@ -54,6 +55,7 @@ class TriangleMesh:
         self.transform_keyframes = transform_keyframes
         self.material = material
         self.particles = particles
+        self.painterly = painterly
 
     def __repr__(self):
         return (
@@ -308,6 +310,13 @@ def parse_scene(filename : str) -> Scene:
             pixel_size = 2 * camera.s / camera.resolution[1]
             density = painterly.get('stroke_density', 0.245) / (painterly.get('brush_size', 20.0) * pixel_size) ** 2
         print(density)
+        scene_painterly = {
+            'brush_size': painterly.get('brush_size', 20.0),
+            'stroke_density': painterly.get('stroke_density', 0.245),
+            'stroke_aspect': painterly.get('stroke_aspect', 0.5),
+            'stroke_angle': painterly.get('stroke_angle', 0.0),
+            'color_jitter': painterly.get('color_jitter', 0.05),
+        }
         meshes = []
         for index, obj in enumerate(scene['objects']):
             mesh_filename = os.path.join(scene_dir, obj['filename'])
@@ -320,8 +329,19 @@ def parse_scene(filename : str) -> Scene:
             world_matrix = mesh.model_matrix
             if mesh.transform_keyframes:
                 world_matrix = compose_transformations(mesh.transform_keyframes[0]['transform'])
-            particle_count = max(1, round(density * world_area(mesh, world_matrix)))
-            scatter_particles(mesh, particle_count, index)
+            object_overrides = obj.get('painterly', {})
+            object_painterly = {**scene_painterly, **object_overrides}
+            object_density = density
+            if 'density' in object_overrides:
+                object_density = object_overrides['density']
+            elif 'stroke_density' in object_overrides or 'brush_size' in object_overrides:
+                pixel_size = 2 * camera.s / camera.resolution[1]
+                object_density = object_painterly['stroke_density'] / (object_painterly['brush_size'] * pixel_size) ** 2
+            object_painterly['density'] = object_density
+            mesh.painterly = object_painterly
+
+            particle_count = max(1, round(object_density * world_area(mesh, world_matrix)))
+            scatter_particles(mesh, particle_count, index, object_painterly)
             # Use dictionary merging to set default material parameters
             mesh.material = {
                 'Kd': [0.5, 0.5, 0.5],
@@ -343,10 +363,8 @@ def parse_scene(filename : str) -> Scene:
                 light_color = light['light_color']
 
     painterly_settings = {
-        'brush_size': painterly.get('brush_size', 20.0),
+        **scene_painterly,
         'density': density,
-        'stroke_aspect': painterly.get('stroke_aspect', 0.5),
-        'stroke_angle': painterly.get('stroke_angle', 0.0),
     }
 
     return Scene(camera, background, meshes, duration, light_dir, light_color,
@@ -360,7 +378,7 @@ def world_area(mesh, world_matrix):
         triangles[:, 2] - triangles[:, 0]), 
         axis=1).sum()
 
-def scatter_particles(mesh, particle_count, seed):
+def scatter_particles(mesh, particle_count, seed, painterly):
     # scatter painterly particles over the mesh
 
     tri_mesh = trimesh.Trimesh(
@@ -396,8 +414,8 @@ def scatter_particles(mesh, particle_count, seed):
         size=particle_count
     ).astype(np.float32)
     color_deltas = rng.uniform(
-        low=-0.05,
-        high=0.05,
+        low=-painterly['color_jitter'],
+        high=painterly['color_jitter'],
         size=(particle_count, 3)
     ).astype(np.float32)
     angle_deltas = np.radians(rng.uniform(
@@ -416,4 +434,9 @@ def scatter_particles(mesh, particle_count, seed):
         size=particle_count
     ).astype(np.float32)
 
-    mesh.particles = PainterlyParticles(positions, normals, sizes, color_deltas, angle_deltas, stroke_aspect_deltas, brush_choices)
+    sizes = sizes * np.float32(painterly['brush_size'])
+    angles = np.float32(np.radians(painterly['stroke_angle'])) + angle_deltas
+    one = np.float32(1.0)
+    aspect_ratios = one + (np.float32(painterly['stroke_aspect']) - one) * (one + stroke_aspect_deltas)
+
+    mesh.particles = PainterlyParticles(positions, normals, sizes, color_deltas, angles, aspect_ratios, brush_choices)
