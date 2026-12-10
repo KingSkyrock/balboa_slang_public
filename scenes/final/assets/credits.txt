@@ -15,8 +15,13 @@ Grass_01 from "Hand-Painted Watercolor Terrain Texture Pack" by Jonas Voland / V
 Trees (trees/*)
 "Tree Small 02", "Island Tree 01" and "Island Tree 02", Poly Haven: https://polyhaven.com/a/tree_small_02, https://polyhaven.com/a/island_tree_01, https://polyhaven.com/a/island_tree_02
 
-Bear statue (../custom_assets/bear-sp22.ply)
-See scenes/final/custom_assets/credits.txt
+Bears (bear-sp22.ply)
+Bear model, UCSD CSE 125: https://cse125.ucsd.edu/data/bear.html
+
+Bear texture (TCom_Rock_CliffGranite4_header.jpg)
+Textures.com: https://www.textures.com
 
 LLM assistance
-Preparing these assets for the renderer was done with LLM assistance, for example converting the chapel scan to PLY and removing its scan base, turning the Terrain002 heightmap into the mountain meshes, thinning the tree leaves to keep file sizes down, and downscaling textures. The sky dome (sky_dome.ply) and meadow (meadow_band*.ply) meshes were generated with LLM assistance.
+Preparing these assets for the renderer was done with LLM assistance. 
+For example, converting the chapel scan to PLY and removing its scan base, turning the Terrain002 heightmap into the mountain meshes, and downscaling textures. 
+The sky dome (sky_dome.ply) and meadow (meadow_band*.ply) meshes were generated with LLM assistance.
